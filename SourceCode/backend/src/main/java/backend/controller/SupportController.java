@@ -3,16 +3,17 @@ package backend.controller;
 import backend.dto.ReplyRequestDTO;
 import backend.dto.SupportMessageRequestDTO;
 import backend.entity.SupportMessage;
+import backend.entity.User;
 import backend.service.SupportService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/support")
-@CrossOrigin(origins = "*")
 public class SupportController {
 
     private final SupportService supportService;
@@ -23,9 +24,9 @@ public class SupportController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SupportMessage sendMessage(@RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId,
+    public SupportMessage sendMessage(@AuthenticationPrincipal User currentUser,
                                       @Valid @RequestBody SupportMessageRequestDTO dto) {
-        return supportService.sendMessage(userId, dto);
+        return supportService.sendMessage(currentUser.getId(), dto);
     }
 
     @GetMapping
@@ -34,8 +35,8 @@ public class SupportController {
     }
 
     @GetMapping("/my")
-    public List<SupportMessage> getMyMessages(@RequestHeader(value = "X-User-Id", defaultValue = "1") Long userId) {
-        return supportService.getUserMessages(userId);
+    public List<SupportMessage> getMyMessages(@AuthenticationPrincipal User currentUser) {
+        return supportService.getUserMessages(currentUser.getId());
     }
 
     @PutMapping("/{messageId}/reply")
