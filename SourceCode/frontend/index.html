@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Pin Store | Dijital Oyun Kodları</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Üst Menü -->
+    <nav class="navbar">
+        <div class="brand" id="brandLogo">E-Pin Store</div>
+
+        <div class="nav-links">
+            <button class="nav-btn active" data-tab="storeSection">Mağaza</button>
+            <button class="nav-btn hidden" id="ordersNavBtn" data-tab="ordersSection">Siparişlerim</button>
+            <button class="nav-btn hidden" id="supportNavBtn" data-tab="supportSection">Destek Taleplerim</button>
+            <button class="nav-btn admin-tab hidden" id="adminNavBtn" data-tab="adminSection">Admin Paneli</button>
+        </div>
+
+        <div class="user-area">
+            <span id="userEmailText">Misafir Kullanıcı</span>
+            <span id="userRoleBadge" class="badge hidden">USER</span>
+            <button class="btn btn-primary" id="openAuthModalBtn">Giriş / Kayıt</button>
+            <button class="btn btn-secondary hidden" id="logoutBtn">Çıkış Yap</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Bilgilendirme / Hata Mesajı -->
+        <div id="toastMessage" class="toast hidden"></div>
+
+        <!-- 1. BÖLÜM: MAĞAZA -->
+        <section id="storeSection">
+            <div class="section-header">
+                <h2>Dijital E-Pin Ürünleri</h2>
+                <div class="filter-bar" id="categoryFilters">
+                    <button class="filter-btn active" data-category="">Tümü</button>
+                    <button class="filter-btn" data-category="Valorant">Valorant</button>
+                    <button class="filter-btn" data-category="League of Legends">League of Legends</button>
+                    <button class="filter-btn" data-category="Steam">Steam</button>
+                    <button class="filter-btn" data-category="PUBG">PUBG</button>
+                </div>
+            </div>
+            <div class="product-grid" id="productList"></div>
+        </section>
+
+        <!-- 2. BÖLÜM: SİPARİŞLERİM -->
+        <section id="ordersSection" class="hidden">
+            <div class="section-header">
+                <h2>Satın Aldığım E-Pin Kodları</h2>
+            </div>
+            <div id="ordersList"></div>
+        </section>
+
+        <!-- 3. BÖLÜM: DESTEK TALEPLERİM -->
+        <section id="supportSection" class="hidden">
+            <div class="section-header">
+                <h2>Müşteri Desteği</h2>
+            </div>
+            <div class="card" style="margin-bottom: 24px;">
+                <h3 style="margin-bottom: 10px;">Yeni Destek Talebi Oluştur</h3>
+                <form id="supportForm">
+                    <input type="text" id="supportSubject" placeholder="Konu (Örn: Kod aktivasyonu hakkında)" required>
+                    <textarea id="supportText" rows="3" placeholder="Mesajınızı yazın..." required></textarea>
+                    <button type="submit" class="btn btn-primary">Talebi Gönder</button>
+                </form>
+            </div>
+            <h3 style="margin-bottom: 12px;">Geçmiş Taleplerim</h3>
+            <div id="mySupportList"></div>
+        </section>
+
+        <!-- 4. BÖLÜM: ADMIN PANELİ (Sadece ADMIN rolüne görünür) -->
+        <section id="adminSection" class="hidden">
+            <div class="section-header">
+                <h2>Yönetici (Admin) Kontrol Paneli</h2>
+            </div>
+
+            <div class="admin-grid">
+                <!-- Yeni Ürün Ekleme -->
+                <div class="card">
+                    <h3 style="margin-bottom: 10px;">Yeni E-Pin Ürünü Ekle</h3>
+                    <form id="addProductForm">
+                        <input type="text" id="prodName" placeholder="Ürün Adı (Örn: 1450 Valorant VP)" required>
+                        <select id="prodCategory" required>
+                            <option value="Valorant">Valorant</option>
+                            <option value="League of Legends">League of Legends</option>
+                            <option value="Steam">Steam</option>
+                            <option value="PUBG">PUBG</option>
+                        </select>
+                        <input type="number" step="0.01" id="prodPrice" placeholder="Fiyat (TL)" required>
+                        <input type="number" id="prodStock" placeholder="Stok Adedi" required>
+                        <input type="text" id="prodImage" placeholder="Görsel URL (İsteğe bağlı)">
+                        <textarea id="prodDesc" rows="2" placeholder="Ürün açıklaması" required></textarea>
+                        <button type="submit" class="btn btn-success">Ürünü Mağazaya Ekle</button>
+                    </form>
+                </div>
+
+                <!-- Kullanıcı Destek Taleplerini Yanıtlama -->
+                <div class="card">
+                    <h3 style="margin-bottom: 10px;">Gelen Destek Talepleri</h3>
+                    <div id="adminSupportList" style="max-height: 400px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <!-- Mevcut Ürünlerin Stok Yönetimi -->
+            <div style="margin-top: 28px;">
+                <h3 style="margin-bottom: 12px;">Ürün ve Stok Yönetimi</h3>
+                <div id="adminProductList"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- GİRİŞ / KAYIT MODALI -->
+    <div id="authModal" class="modal-backdrop hidden">
+        <div class="modal-content" style="max-width: 380px;">
+            <div class="modal-header">
+                <h3>Hesap Girişi</h3>
+                <button class="btn btn-secondary" id="closeAuthModalBtn">Kapat</button>
+            </div>
+            <input type="email" id="authEmail" placeholder="E-posta adresiniz">
+            <input type="password" id="authPassword" placeholder="Şifreniz (en az 6 karakter)">
+            <div class="card-actions" style="margin-top: 8px;">
+                <button class="btn btn-primary" id="loginBtn">Giriş Yap</button>
+                <button class="btn btn-secondary" id="registerBtn">Kayıt Ol</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÜRÜN DETAY VE SORU-CEVAP MODALI -->
+    <div id="questionModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalProductTitle">Ürün Soruları</h3>
+                <button class="btn btn-secondary" id="closeQuestionModalBtn">Kapat</button>
+            </div>
+            <p id="modalProductDesc" style="color: #94a3b8; font-size: 14px; margin-bottom: 14px;"></p>
+
+            <!-- Soru Sorma Formu -->
+            <form id="askQuestionForm" class="hidden" style="margin-bottom: 16px;">
+                <textarea id="questionInput" rows="2" placeholder="Bu ürün hakkında satıcıya soru sorun..." required></textarea>
+                <button type="submit" class="btn btn-primary">Soruyu Gönder</button>
+            </form>
+
+            <h4 style="margin-bottom: 10px;">Sorular ve Yanıtlar</h4>
+            <div id="modalQuestionsList"></div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
