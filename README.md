@@ -1,27 +1,28 @@
-# E-Pin Store — Dijital Oyun Kodu Satış Platformu
+# E-Pin Store - Digital Game Code Sales Platform
 
-Java Spring Boot, PostgreSQL, Firebase Authentication ve Vanilla HTML/CSS/JavaScript kullanılarak geliştirilmiş full-stack dijital E-Pin mağazası uygulamasıdır. Kullanıcıların dijital oyun kodlarını inceleyip satın alabildiği, ürünlere soru sorabildiği ve destek talebi oluşturabildiği; yöneticilerin ise ürün, stok, soru-cevap ve destek süreçlerini tek panelden yönetebildiği rol tabanlı bir mimari sunar.
+A full-stack digital E-Pin storefront built with Java Spring Boot, PostgreSQL, Firebase Authentication, and vanilla HTML/CSS/JavaScript for the **Web Design and Programming (CEN301)** course at Istanbul Topkapi University. Guests can browse products and public Q&A entries, registered customers (`USER`) can buy digital codes and open support tickets, and administrators (`ADMIN`) can manage inventory and respond to inquiries from an Admin Panel.
 
-## Kullanılan Teknolojiler
+## Tech Stack
 
-* **Backend:** Java 21, Spring Boot 4.2.0, Spring Security, Spring Data JPA (Hibernate), Maven
-* **Veritabanı:** PostgreSQL (`ecommdb`)
-* **Kimlik Doğrulama & Yetkilendirme:** Firebase Authentication & Firebase Admin SDK (JWT Token Doğrulama)
-* **Frontend:** HTML5, CSS3, Vanilla JavaScript (ES Modules)
+* **Backend:** Java 21 (21.0.13.1), Spring Boot 4.2.0, Spring Security, Spring Data JPA, Hibernate ORM 7.4.15.Final, Maven
+* **Web Server:** Apache Tomcat 11.0.27 (embedded, `localhost:8080`)
+* **Database:** PostgreSQL 18.7 (`ecommdb`)
+* **Authentication:** Firebase Authentication & Firebase Admin SDK (stateless JWT verification)
+* **Frontend:** HTML5, CSS3, Vanilla JavaScript (ES Modules), Firebase JS SDK 11.0.2
 
-## Temel Özellikler
+## Features
 
-* **Misafir Kullanıcılar:** Mağazadaki tüm E-Pin ürünlerini görüntüleyebilir, oyun kategorilerine göre (`Valorant`, `League of Legends`, `Steam`, `PUBG`) filtreleme yapabilir ve ürünlere sorulan soruları inceleyebilir.
-* **Kayıtlı Müşteriler (`USER`):**
-  * Firebase Authentication üzerinden e-posta ve şifre ile kayıt olup giriş yapabilir.
-  * Stokta bulunan ürünleri satın alabilir; işlem sırasında stok otomatik düşülür ve benzersiz `EPIN-XXXX-XXXX-XXXX` dijital kodu üretilir.
-  * Geçmiş siparişlerini ve satın aldığı E-Pin kodlarını **Siparişlerim** sekmesinden görüntüleyebilir.
-  * Ürün detay penceresinden satıcıya soru sorabilir ve **Destek Taleplerim** sekmesinden destek mesajı oluşturabilir.
-* **Yöneticiler (`ADMIN`):**
-  * Mağazaya yeni E-Pin ürünü ekleyebilir, mevcut ürünlerin stok miktarını güncelleyebilir veya ürünleri silebilir.
-  * Müşterilerin ürünlere sorduğu soruları ve genel destek taleplerini **Admin Paneli** üzerinden yanıtlayabilir.
+* **Guest Users:** View available E-Pin products, filter by category (`Valorant`, `League of Legends`, `Steam`, `PUBG`), and read public product Q&A entries.
+* **Registered Customers (`USER`):**
+  * Register and sign in via Firebase Authentication (email and password).
+  * Purchase in-stock items; stock is deducted inside a `@Transactional` flow and a unique `EPIN-XXXX-XXXX-XXXX` code is generated immediately.
+  * View purchase history and generated codes under **My Orders**.
+  * Ask questions on product pages and submit tickets under **Support Requests**.
+* **Administrators (`ADMIN`):**
+  * Add new E-Pin products, update stock quantities, and delete listings.
+  * Answer customer product questions and reply to incoming support tickets from the **Admin Panel**.
 
-## Proje Klasör Yapısı
+## Folder Structure
 
 ```text
 epin-store-project/
@@ -29,50 +30,55 @@ epin-store-project/
 └── SourceCode/
     ├── backend/
     │   ├── pom.xml
+    │   ├── mvnw / mvnw.cmd
     │   └── src/main/
     │       ├── java/backend/
-    │       │   ├── controller/   # REST API uç noktaları
-    │       │   ├── dto/          # İstek doğrulama (Validation) nesneleri
-    │       │   ├── entity/       # PostgreSQL veritabanı tabloları
-    │       │   ├── exception/    # Merkezi hata yönetimi (GlobalExceptionHandler)
-    │       │   ├── repository/   # Spring Data JPA arayüzleri
-    │       │   ├── security/     # Firebase JWT filtresi ve rol tabanlı erişim kuralları
-    │       │   └── service/      # İş mantığı ve @Transactional satın alma akışı
+    │       │   ├── BackendApplication.java
+    │       │   ├── controller/   # REST API endpoints
+    │       │   ├── dto/          # Request validation DTOs
+    │       │   ├── entity/       # JPA entity classes
+    │       │   ├── exception/    # GlobalExceptionHandler
+    │       │   ├── repository/   # Spring Data JPA repositories (5 interfaces)
+    │       │   ├── security/     # FirebaseConfig, FirebaseTokenFilter, SecurityConfig
+    │       │   └── service/      # Business logic and @Transactional order flow
     │       └── resources/
     │           └── application.properties
+    ├── database/
+    │   └── ecommdb_backup.sql    # Plain SQL dump created with pg_dump
     └── frontend/
-        ├── index.html            # Mağaza, sipariş, destek ve admin paneli arayüzü
-        ├── style.css             # Responsive arayüz stilleri
-        ├── app.js                # Backend REST API ve oturum yönetimi
-        └── firebase-config.js    # Firebase Web SDK yapılandırması
+        ├── index.html            # Storefront, orders, support, Admin Panel, modals
+        ├── style.css             # Responsive styling
+        ├── app.js                # API requests, session handling, DOM updates
+        └── firebase-config.js    # Firebase Web SDK setup and API base URL
 ```
 
-## REST API Uçları
+## REST API Endpoints
 
-| Metot | Uç Nokta (Endpoint) | Yetki | Açıklama |
+| Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/products` | Herkese Açık | Tüm ürünleri listeler (`?category=` ile filtrelenebilir) |
-| `POST` | `/api/products` | `ADMIN` | Mağazaya yeni ürün ekler |
-| `PATCH` | `/api/products/{id}/stock` | `ADMIN` | Ürünün stok miktarını günceller |
-| `DELETE` | `/api/products/{id}` | `ADMIN` | Ürünü mağazadan siler |
-| `GET` | `/api/users/me` | Giriş Yapmış | Oturum açan kullanıcının profil ve rol bilgisini döner |
-| `POST` | `/api/orders` | Giriş Yapmış | Stok kontrolü yaparak satın alma gerçekleştirir ve E-Pin üretir |
-| `GET` | `/api/orders/my` | Giriş Yapmış | Kullanıcının geçmiş siparişlerini listeler |
-| `GET` | `/api/questions/product/{id}` | Herkese Açık | İlgili ürüne ait soru ve yanıtları getirir |
-| `POST` | `/api/questions` | Giriş Yapmış | Ürüne yeni soru gönderir |
-| `PUT` | `/api/questions/{id}/answer` | `ADMIN` | Müşteri sorusunu yanıtlar |
-| `POST` | `/api/support` | Giriş Yapmış | Yeni destek talebi oluşturur |
-| `GET` | `/api/support/my` | Giriş Yapmış | Kullanıcının kendi destek taleplerini listeler |
-| `GET` | `/api/support` | `ADMIN` | Tüm destek taleplerini listeler |
-| `PUT` | `/api/support/{id}/reply` | `ADMIN` | Destek talebine yönetici yanıtı ekler |
+| `GET` | `/api/products` | Public | List products (supports `?category=` filtering) |
+| `POST` | `/api/products` | `ADMIN` | Add a new E-Pin product |
+| `PATCH` | `/api/products/{id}/stock` | `ADMIN` | Update stock quantity of a product |
+| `DELETE` | `/api/products/{id}` | `ADMIN` | Delete a product from the catalog |
+| `GET` | `/api/users/me` | Authenticated | Return the signed-in user's profile and role |
+| `POST` | `/api/orders` | Authenticated | Validate stock, create an order, and generate an E-Pin |
+| `GET` | `/api/orders/my` | Authenticated | List the signed-in user's order history |
+| `GET` | `/api/questions/product/{id}` | Public | List questions and answers for a product |
+| `POST` | `/api/questions` | Authenticated | Submit a new question for a product |
+| `PUT` | `/api/questions/{id}/answer` | `ADMIN` | Post a seller answer to a product question |
+| `POST` | `/api/support` | Authenticated | Create a new customer support ticket |
+| `GET` | `/api/support/my` | Authenticated | List the signed-in user's support tickets |
+| `GET` | `/api/support` | `ADMIN` | List all submitted support tickets |
+| `PUT` | `/api/support/{id}/reply` | `ADMIN` | Reply to a customer support ticket |
 
-## Kurulum ve Çalıştırma
+## Setup and Running
 
-1. **Veritabanı Hazırlığı:** PostgreSQL sunucusunda `ecommdb` adında bir veritabanı oluşturun ve `SourceCode/backend/src/main/resources/application.properties` dosyasındaki kullanıcı adı/şifre ayarlarını kendi ortamınıza göre düzenleyin.
-2. **Firebase Gizli Anahtarı:** Firebase Console üzerinden oluşturduğunuz Service Account anahtar dosyasının adını `serviceAccountKey.json` olarak değiştirip `SourceCode/backend/src/main/resources/` dizinine kopyalayın.
-3. **Backend Sunucusunu Başlatma:** `BackendApplication.java` sınıfını çalıştırarak API sunucusunu `http://localhost:8080` portunda ayağa kaldırın.
-4. **Frontend Arayüzünü Açma:** `SourceCode/frontend/index.html` dosyasını VS Code Live Server veya yerel bir HTTP sunucusu (`python -m http.server 5500`) üzerinden tarayıcıda açın.
-5. **Admin Yetkisi Verme:** Kayıt olan bir hesaba yönetici yetkisi tanımlamak için PostgreSQL üzerinde şu sorguyu çalıştırın:
+1. **Database:** Create a PostgreSQL database named `ecommdb`. Optionally restore `SourceCode/database/ecommdb_backup.sql` to load the schema and sample data.
+2. **Backend Configuration:** Update your PostgreSQL username and password in `SourceCode/backend/src/main/resources/application.properties`.
+3. **Firebase Key:** Download your Firebase Admin service account key, rename it to `serviceAccountKey.json`, and place it in `SourceCode/backend/src/main/resources/`. (Excluded from GitHub via `.gitignore`.)
+4. **Start Backend:** Run `BackendApplication.java` from IntelliJ IDEA or Maven. The API listens on `http://localhost:8080`.
+5. **Start Frontend:** Serve `SourceCode/frontend/` with VS Code Live Server or `python -m http.server 5500` and open `http://localhost:5500` in your browser.
+6. **Grant Admin Role:** On a fresh database, promote a registered account to administrator via PostgreSQL:
    ```sql
    UPDATE users SET role = 'ADMIN' WHERE email = 'admin@epinstore.com';
    ```
